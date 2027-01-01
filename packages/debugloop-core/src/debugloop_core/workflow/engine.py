@@ -4,6 +4,7 @@ import json
 import subprocess
 from pathlib import Path
 
+from .. import evidence
 from ..state import bump
 from ..tasks import assigned
 from . import definition
@@ -68,6 +69,7 @@ def advance(db, run, client, stage, payload_json, source):
     artifact = flow.models[stage].model_validate_json(payload_json)
     payload = artifact.model_dump()
     for key, item in {**records, stage: payload}.items():
+        evidence.validate_stage(db, run_id, key, item)
         if head_changed(run, item):
             raise ValueError(f"Stale source SHA at {key}. Return to the source change.")
     target = flow.transition(stage, artifact, records, cases)
@@ -79,6 +81,7 @@ def advance(db, run, client, stage, payload_json, source):
         """INSERT INTO stage_records(run_id,revision,stage,payload,source) VALUES(?,?,?,?,?)""",
         (run_id, run["revision"] + 1, stage, json.dumps(payload, ensure_ascii=False), source),
     )
+    evidence.link(db, run_id, run["revision"] + 1, "stage", artifact.evidence_ids)
     if target.stage in records and target.stage != stage:
         invalidate(db, run_id, target.stage)
     if target.status == "completed":
