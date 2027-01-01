@@ -333,7 +333,7 @@ wheels = [
 
 [[package]]
 name = "debugloop-analysis"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-analysis" }
 dependencies = [
     { name = "debugloop-core" },
@@ -348,7 +348,7 @@ requires-dist = [
 
 [[package]]
 name = "debugloop-ci"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-ci" }
 dependencies = [
     { name = "debugloop-core" },
@@ -359,7 +359,7 @@ requires-dist = [{ name = "debugloop-core", editable = "packages/debugloop-core"
 
 [[package]]
 name = "debugloop-core"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-core" }
 dependencies = [
     { name = "mcp" },
@@ -374,7 +374,7 @@ requires-dist = [
 
 [[package]]
 name = "debugloop-device"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-device" }
 dependencies = [
     { name = "debugloop-core" },
@@ -385,7 +385,7 @@ requires-dist = [{ name = "debugloop-core", editable = "packages/debugloop-core"
 
 [[package]]
 name = "debugloop-gitlab"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-gitlab" }
 dependencies = [
     { name = "debugloop-core" },
@@ -396,7 +396,7 @@ requires-dist = [{ name = "debugloop-core", editable = "packages/debugloop-core"
 
 [[package]]
 name = "debugloop-mcp"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-mcp" }
 dependencies = [
     { name = "debugloop-analysis" },
@@ -419,7 +419,7 @@ requires-dist = [
 
 [[package]]
 name = "debugloop-openharmony"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "providers/openharmony" }
 dependencies = [
     { name = "debugloop-core" },
@@ -434,7 +434,7 @@ requires-dist = [
 
 [[package]]
 name = "debugloop-workflow"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/debugloop-workflow" }
 dependencies = [
     { name = "debugloop-core" },

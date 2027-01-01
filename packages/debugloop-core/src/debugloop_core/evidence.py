@@ -185,6 +185,14 @@ def validate_stage(db, run_id, stage, payload):
     if len(set(evidence_ids)) != len(evidence_ids):
         raise ValueError("Duplicate evidence")
     for key in evidence_ids:
+        usage = db.execute(
+            """SELECT s.active FROM evidence_links l JOIN stage_records s
+                         ON s.run_id=l.run_id AND s.revision=l.revision
+                         WHERE l.evidence_id=? AND l.role='stage' ORDER BY s.revision DESC LIMIT 1""",
+            (key,),
+        ).fetchone()
+        if usage and not usage[0]:
+            raise ValueError(f"Retired evidence {key}. Register fresh evidence.")
         item = inspect(db, run_id, key)
         if item["stage"] != stage or not item["valid"] or item["level"] != "confirmed":
             raise ValueError(

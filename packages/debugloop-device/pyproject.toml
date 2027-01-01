@@ -1,9 +1,9 @@
 [project]
 name = "debugloop-device"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["debugloop-core==0.1.0"]
+dependencies = ["debugloop-core==0.2.0"]
 
 [project.scripts]
 debugloop-device = "debugloop_device:main"

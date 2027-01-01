@@ -115,7 +115,7 @@ def transition(stage, data, records, case_ids):
         raise ValueError("Source SHA changed. Return to fix")
     if stage == "smoke":
         if data.result == "skipped":
-            if data.available or not data.reason:
+            if data.available or not data.reason or data.checks or data.serial:
                 raise ValueError("Only skip with offline evidence and a reason")
         elif not data.available or not data.serial or not data.checks:
             raise ValueError("Functional checks and online device required")
@@ -149,6 +149,8 @@ def transition(stage, data, records, case_ids):
     if data.failed or data.smoke_only != (data.result == "limited"):
         raise ValueError("Conflicting regression verdict")
     if data.smoke_only:
+        if records["smoke"]["result"] != "passed":
+            raise ValueError("Limited closure requires successful smoke verification")
         if not data.reason:
             raise ValueError("Explain limited coverage")
         return Transition("done", "limited", "completed")
@@ -231,7 +233,7 @@ definition = Workflow(
     },
     examples={k: {"evidence_ids": [1], **v} for k, v in examples.items()},
     transition=transition,
-    rollback=("triage", "fix", "smoke", "mr", "ci", "ota", "regression", "waiver"),
+    rollback=("report", "triage", "fix", "smoke", "mr", "ci", "ota", "regression", "waiver"),
     actions={
         "fix": ("git_commit",),
         "mr": ("git_commit", "git_push", "mr_create", "mr_update", "evidence_publish"),

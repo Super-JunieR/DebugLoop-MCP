@@ -2,7 +2,7 @@
 
 import json
 
-from debugloop_core import authorization, tasks
+from debugloop_core import authorization, evidence, tasks
 from debugloop_core.state import get_run
 from debugloop_core.workflow import definitions
 from debugloop_core.workflow.engine import blockers, history
@@ -21,6 +21,19 @@ def effective(db, run):
         if problems and run["status"] != "cancelled":
             run.update(status="blocked", outcome=None, blockers=problems)
     return run
+
+
+def has_stage_evidence(db, run_id, stage):
+    for row in db.execute(
+        "SELECT id FROM evidence WHERE run_id=? AND stage=? AND level='confirmed' AND sha256 IS NOT NULL ORDER BY id DESC",
+        (run_id, stage),
+    ):
+        try:
+            evidence.validate_stage(db, run_id, stage, {"evidence_ids": [row[0]]})
+        except ValueError:
+            continue
+        return True
+    return False
 
 
 def guidance(db, run):
@@ -60,13 +73,11 @@ def guidance(db, run):
     if flow and run["kind"] != "report" and stage in flow.models:
         result["required"] = flow.guide(stage)["schema"].get("required", [])
         result["stage_actions"] = flow.actions.get(stage, ())
-        if (
-            "evidence_ids" in result["required"]
-            and not db.execute(
-                "SELECT 1 FROM evidence WHERE run_id=? AND stage=? AND level='confirmed' AND sha256 IS NOT NULL",
-                (run_id, stage),
-            ).fetchone()
-        ):
+        registered = {a for g in authorization.grants(db, run_id) for a in g["scope"]["actions"]}
+        result["actions_without_grant"] = [
+            a for a in result["stage_actions"] if a not in registered
+        ]
+        if "evidence_ids" in result["required"] and not has_stage_evidence(db, run_id, stage):
             result["blockers"] = [*problems, "missing_stage_evidence"]
             if next_tool == "workflow_advance":
                 result["next_tool"] = "evidence_register"
@@ -90,6 +101,12 @@ def status(db, run_id, offset=0, limit=50):
         "cases": [dict(r) for r in rows[:limit]],
         "next_case_offset": offset + limit if len(rows) > limit else None,
         "artifacts": history(db, run_id),
+        "stage_sources": {
+            r["stage"]: {"source": r["source"], "revision": r["revision"], "at": r["created_at"]}
+            for r in db.execute(
+                "SELECT * FROM stage_records WHERE run_id=? AND active=1", (run_id,)
+            )
+        },
         "events": events,
         "authorizations": authorization.grants(db, run_id),
         "evidence": [

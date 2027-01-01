@@ -42,7 +42,7 @@ CREATE TABLE case_assignments (
 );
 CREATE TABLE stage_records (
  id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id), revision INTEGER NOT NULL,
- stage TEXT NOT NULL, payload TEXT NOT NULL, source TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+ stage TEXT NOT NULL, payload TEXT NOT NULL, source TEXT NOT NULL, source_digest TEXT, active INTEGER NOT NULL DEFAULT 1,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(run_id,revision)
 );
 CREATE UNIQUE INDEX current_stage ON stage_records(run_id,stage) WHERE active=1;

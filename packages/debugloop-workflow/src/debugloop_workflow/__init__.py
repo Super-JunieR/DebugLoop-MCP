@@ -184,7 +184,7 @@ def workflow_guide(run_id: int, stage: str = "") -> Result:
         flow = definition(run)
         return {
             **flow.guide(stage or run["stage"]),
-            "rollback_stages": list(flow.rollback),
+            "rollback_stages": [key for key in engine.history(db, run_id) if key in flow.rollback],
             "assigned_case_ids": tasks.assigned(db, run_id),
         }
 
