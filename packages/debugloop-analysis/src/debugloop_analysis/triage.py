@@ -3,11 +3,12 @@
 import re
 import zlib
 from collections import Counter, defaultdict, deque
+from contextlib import ExitStack
 from typing import Annotated
 
 from debugloop_core import argument, evidence, tasks
 from debugloop_core.analyzers import analyzer, data_path
-from debugloop_core.state import checked, database, get_run
+from debugloop_core.state import checked, database, get_run, state_root
 from mcp.server.fastmcp import Context
 
 
@@ -91,6 +92,8 @@ def scan(provider, path, targets, context):
     previous = deque(maxlen=context)
     pending = []
     found = {}
+    failures = set()
+    failure = re.compile(r"fail(?:ed|ure)?\b|assert|expect|actual|timeout|超时|失败", re.IGNORECASE)
     for line_no, text in enumerate(provider.lines(path), 1):
         line = {"line": line_no, "text": text.rstrip()[:512]}
         for window in pending:
@@ -99,14 +102,22 @@ def scan(provider, path, targets, context):
         if '"itName"' not in text:
             for match in pattern.finditer(text):
                 name = match.group()
-                if name in found:
+                if name in failures:
                     continue
-                window = {"hit": line_no, "lines": [*previous, line]}
+                if failure.search(text):
+                    failures.add(name)
+                elif name in found:
+                    continue
+                window = {
+                    "hit": line_no,
+                    "failure_hint": name in failures,
+                    "lines": [*previous, line],
+                }
                 if context:
                     pending.append(window)
                 found[name] = window
         previous.append(line)
-        if len(found) == len(targets) and not pending:
+        if len(failures) == len(targets) and not pending:
             break
     return found
 
@@ -148,6 +159,8 @@ def correlate(root, provider, cases, names, context):
                 item = results[targets[name]]
                 item["matches"].append({"path": relative, **window})
                 item["correlation"] = "name_match"
+    for item in results.values():
+        item["matches"].sort(key=lambda m: not m["failure_hint"])
     return {"cases": list(results.values()), "warnings": warnings}
 
 
@@ -192,25 +205,29 @@ def evidence_collect(
             grouped["log", match["path"], lines[0]["line"], lines[-1]["line"]].add(row["case_id"])
     client = ctx.session.client_params.clientInfo.name[:100]
     items = []
-    with database(write=True) as db:
-        run = checked(db, run_id, revision)
-        if not run["parent_id"] or run["stage"] != "triage" or run["status"] == "cancelled":
-            raise ValueError("Select an active report child at triage")
-        for (kind, path, start, end), ids in grouped.items():
-            output = evidence.register(
-                db,
-                run,
-                client,
-                kind,
-                str(root / path),
-                "confirmed",
-                case_ids=sorted(ids),
-                first_line=start,
-                last_line=end,
-                snapshot=snapshot,
-            )
-            items.append(output["evidence"])
-            run = output["run"]
+    with ExitStack() as cleanup:
+        with database(write=True) as db:
+            run = checked(db, run_id, revision)
+            if not run["parent_id"] or run["stage"] != "triage" or run["status"] == "cancelled":
+                raise ValueError("Select an active report child at triage")
+            for (kind, path, start, end), ids in grouped.items():
+                output = evidence.register(
+                    db,
+                    run,
+                    client,
+                    kind,
+                    str(root / path),
+                    "confirmed",
+                    case_ids=sorted(ids),
+                    first_line=start,
+                    last_line=end,
+                    snapshot=snapshot,
+                )
+                if stored := output["evidence"]["snapshot"]:
+                    cleanup.callback((state_root() / stored).unlink, missing_ok=True)
+                items.append(output["evidence"])
+                run = output["run"]
+        cleanup.pop_all()
     return {
         "run": run,
         "evidence": items,

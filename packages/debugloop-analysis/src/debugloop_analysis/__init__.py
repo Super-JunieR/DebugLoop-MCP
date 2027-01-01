@@ -6,6 +6,7 @@ from debugloop_core import Tool, argument, serve
 from debugloop_core.analyzers import analyzer, analyzers, data_path
 
 from .triage import evidence_collect, report_triage
+from .waiver import waiver_prepare, waiver_validate
 
 
 def analysis_capabilities() -> dict[str, object]:
@@ -29,14 +30,19 @@ def issue_analyze(
 
 
 def report_analyze(report_dir: str, platform: str = "openharmony") -> dict[str, object]:
-    """Count outcomes by module in an xDevice report directory under DEBUGLOOP_DATA_ROOT."""
+    """Count enumerated outcomes by module. Compare with separate report_header totals when available."""
     totals = Counter()
     modules = {}
-    for case in analyzer(platform).cases(data_path(report_dir)):
+    provider = analyzer(platform)
+    directory = data_path(report_dir)
+    for case in provider.cases(directory):
         totals[case.status] += 1
         modules.setdefault(case.module, Counter())[case.status] += 1
     return {
         "counts": dict(totals),
+        "report_header": provider.report_header(directory)
+        if hasattr(provider, "report_header")
+        else {},
         "modules": {name: dict(counts) for name, counts in modules.items()},
     }
 
@@ -124,6 +130,7 @@ TOOLS = [
     )
 ]
 TOOLS.append(Tool(evidence_collect, writes=True))
+TOOLS.extend([Tool(waiver_prepare, writes=True), Tool(waiver_validate)])
 
 
 def main() -> None:

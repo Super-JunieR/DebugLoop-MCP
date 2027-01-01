@@ -1,9 +1,9 @@
 [project]
 name = "debugloop-openharmony"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["debugloop-core==0.2.0", "defusedxml>=0.7.1"]
+dependencies = ["debugloop-core==0.3.0", "defusedxml>=0.7.1"]
 
 [project.entry-points."debugloop.analyzers"]
 openharmony = "debugloop_openharmony:analyzer"

@@ -2,6 +2,7 @@
 
 import gzip
 import hashlib
+import io
 import os
 import re
 from urllib.parse import urlsplit
@@ -42,9 +43,15 @@ def save_snapshot(path, run_id):
         content = stream.read(limit + 1)
     if len(content) > limit:
         raise ValueError("Snapshot size limit exceeded")
+    inspected = content
+    if path.suffix == ".gz":
+        with gzip.GzipFile(fileobj=io.BytesIO(content)) as stream:
+            inspected = stream.read(limit + 1)
+        if len(inspected) > limit:
+            raise ValueError("Expanded snapshot size limit exceeded")
     if re.search(
         rb"(?i)(BEGIN [A-Z ]*PRIVATE KEY|glpat-|github_pat_|authorization:\s*(basic|bearer)|(?:password|access_token)\s*[:=]\s*\S+)",
-        content,
+        inspected,
     ):
         raise ValueError("Redact credentials before saving a snapshot")
     root = state_root()

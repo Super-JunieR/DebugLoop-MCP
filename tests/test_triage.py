@@ -72,3 +72,51 @@ def test_collection(trace):
     (trace / "result/Demo.xml").write_text("<testsuite/>")
     with pytest.raises(ValueError, match="baseline"):
         report_triage(run_id=2)
+
+
+def test_xdevice_blocked_marker_and_padding(trace):
+    (trace / "result/Demo.xml").write_text("""<testsuite name="A">
+      <testcase name="a" status="disable" result="false" message="error_msg: mark blocked"/>
+      <testcase name="b" status="disable" result="false"/>
+      <testcase name="c" status="run" result="true "/>
+      <testcase name="d" status="run" result="false "/>
+    </testsuite>""")
+    assert report_analyze(".")["counts"] == {"blocked": 1, "skipped": 1, "passed": 1, "failed": 1}
+    assert [c["name"] for c in report_triage(".")["cases"]] == ["a", "d"]
+
+
+def test_prioritize_failure(trace):
+    (trace / "log/Demo/module_run.log").write_text("Missing started\nMissing failed\n")
+    hit = report_triage(".", case_ids_json="[2]")["cases"][0]["matches"][0]
+    assert hit["hit"] == 2 and hit["failure_hint"]
+
+
+def test_snapshot_batch_rollback(trace):
+    with database(write=True) as db:
+        parent = tasks.create(db, "Test", str(trace), "openharmony", "", "report", 0, 0, "test")
+        tasks.import_report(db, parent, ".", "test")
+        tasks.create(db, "Issue", str(trace), "openharmony", "", "issue", 1, 2, "test")
+        tasks.assign(db, get_run(db, 1), 2, [1], {2: 1}, "test", False)
+    with gzip.open(trace / "log/Demo/hilog_session/hilog.gz", "wt") as f:
+        f.write("Rotate failed password=synthetic")
+    ctx = SimpleNamespace(
+        session=SimpleNamespace(
+            client_params=SimpleNamespace(clientInfo=SimpleNamespace(name="test"))
+        )
+    )
+    with pytest.raises(ValueError, match="credentials"):
+        evidence_collect(ctx, 2, 2, snapshot=True)
+    with database() as db:
+        assert get_run(db, 2)["revision"] == 2
+        assert not db.execute("SELECT * FROM evidence").fetchall()
+    assert not list((trace / "state/runs/2/evidence").iterdir())
+
+
+def test_header_does_not_invent_cases(trace):
+    summary = trace / "summary_report.xml"
+    summary.write_text('<testsuites disabled="10" failures="2" unavailable="1"/>')
+    report = report_analyze(".")
+    assert report["report_header"] == {"disabled": 10, "failures": 2, "unavailable": 1}
+    assert report["counts"]["skipped"] == 1 and report_triage(".")["total"] == 3
+    summary.write_text("<!DOCTYPE root><root/>")
+    assert report_analyze(".")["report_header"] == {}

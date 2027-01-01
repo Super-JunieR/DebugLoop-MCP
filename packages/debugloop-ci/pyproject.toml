@@ -1,9 +1,9 @@
 [project]
 name = "debugloop-ci"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["debugloop-core==0.2.0"]
+dependencies = ["debugloop-core==0.3.0"]
 
 [project.scripts]
 debugloop-ci = "debugloop_ci:main"

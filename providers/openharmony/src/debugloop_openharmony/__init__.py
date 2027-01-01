@@ -6,11 +6,12 @@ from pathlib import Path
 
 from debugloop_core.analyzers import TestCase
 from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
 
 def classify(case) -> tuple[str, str]:
-    status = case.get("status", "").lower()
-    result = case.get("result", "").lower()
+    status = case.get("status", "").strip().lower()
+    result = case.get("result", "").strip().lower()
     reason = case.get("message", "")
     children = {child.tag.rsplit("}", 1)[-1]: child for child in case}
     for tag in ("failure", "error"):
@@ -18,7 +19,12 @@ def classify(case) -> tuple[str, str]:
             child = children[tag]
             reason = child.get("message") or child.text or reason
             break
-    if status == "blocked" or result == "blocked" or "ShellCommandUnresponsiveException" in reason:
+    if (
+        status == "blocked"
+        or result == "blocked"
+        or "ShellCommandUnresponsiveException" in reason
+        or (status in {"disable", "disabled"} and "mark blocked" in reason.lower())
+    ):
         return "blocked", reason
     if "failure" in children or "error" in children or status in {"failed", "fail", "error"}:
         return "failed", reason
@@ -64,7 +70,7 @@ class OpenHarmony:
                         reason=reason[:512],
                         source=str(source.relative_to(directory)),
                     )
-            if not count or root.get("unavailable", "").lower() in {"true", "1", "yes"}:
+            if not count or root.get("unavailable", "").strip().lower() in {"true", "1", "yes"}:
                 yield TestCase(
                     module=module,
                     suite="",
@@ -73,6 +79,23 @@ class OpenHarmony:
                     reason=root.get("message") or "Module unavailable or empty",
                     source=str(source.relative_to(directory)),
                 )
+
+    def report_header(self, directory: Path) -> dict[str, int]:
+        """Keep declared totals separate from enumerable cases, including unavailable modules."""
+        path = directory / "summary_report.xml"
+        if path.is_symlink() or not path.is_file():
+            return {}
+        try:
+            with path.open("rb") as stream:
+                _, root = next(ElementTree.iterparse(stream, events=("start",), forbid_dtd=True))
+                return {
+                    key: int(value)
+                    for key in ("tests", "failures", "errors", "disabled", "ignored", "unavailable")
+                    if (value := root.get(key, "")).isdecimal() and len(value) <= 18
+                }
+        except (OSError, ElementTree.ParseError, DefusedXmlException, StopIteration):
+            # A bad optional summary must not suppress valid per-module details.
+            return {}
 
     def log_files(self, directory: Path, module: str) -> Iterator[Path]:
         """Never scan a different module, or follow log directory aliases."""

@@ -1,9 +1,9 @@
 [project]
 name = "debugloop-workflow"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["debugloop-core==0.2.0", "debugloop-openharmony==0.2.0"]
+dependencies = ["debugloop-core==0.3.0", "debugloop-openharmony==0.3.0"]
 
 [project.scripts]
 debugloop-workflow = "debugloop_workflow:main"

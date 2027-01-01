@@ -52,6 +52,8 @@ def test_all_entrypoints(tmp_path):
             assert not names.intersection(standalone)
             names.update(standalone)
         assert names == await inventory("mcp")
+        assert len(names) == 32
+        assert {"report_triage", "evidence_collect", "waiver_prepare", "waiver_validate"} <= names
         assert {"workflow_resume", "log_extract", "mr_inspect", "ci_status", "device_list"} <= names
         assert not (tmp_path / "state").exists()
 
