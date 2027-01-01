@@ -11,3 +11,6 @@ openharmony = "debugloop_openharmony:analyzer"
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
+
+[project.entry-points."debugloop.workflows"]
+openharmony = "debugloop_openharmony.workflow:definition"
