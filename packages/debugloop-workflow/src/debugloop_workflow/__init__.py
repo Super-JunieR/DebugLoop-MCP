@@ -23,7 +23,7 @@ def workflow_create(
         raise ValueError("Workspace must be an existing absolute directory")
     if not title.strip() or not platform.strip():
         raise ValueError("Title and platform are required")
-    with database() as db:
+    with database(write=True) as db:
         row = db.execute(
             "INSERT INTO runs(title,workspace,platform,created_by) VALUES(?,?,?,?)",
             (title.strip(), str(path.resolve()), platform.strip(), client_name(ctx)),
@@ -45,7 +45,6 @@ def workflow_list(
 def workflow_resume(run_id: int, before_revision: int = 0) -> dict[str, object]:
     """Read the latest 20 notes and current revision. Page backwards with before_revision."""
     with database() as db:
-        db.execute("BEGIN")
         run = get_run(db, run_id)
         rows = db.execute(
             """SELECT * FROM notes WHERE run_id=? AND revision<?
@@ -75,7 +74,7 @@ def workflow_note(
         raise ValueError("Confirmed facts require an evidence reference")
     if level != "confirmed" and not next_action.strip():
         raise ValueError("Specify the next check for an inference or unresolved question")
-    with database() as db:
+    with database(write=True) as db:
         return append(db, run_id, revision, client_name(ctx), level, summary, evidence, next_action)
 
 
