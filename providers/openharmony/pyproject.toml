@@ -1,0 +1,13 @@
+[project]
+name = "debugloop-openharmony"
+version = "0.1.0"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["debugloop-core==0.1.0", "defusedxml>=0.7.1"]
+
+[project.entry-points."debugloop.analyzers"]
+openharmony = "debugloop_openharmony:analyzer"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"

@@ -1,0 +1,10 @@
+[project]
+name = "debugloop-core"
+version = "0.1.0"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["mcp>=1.20,<2", "pydantic>=2.10,<3"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"

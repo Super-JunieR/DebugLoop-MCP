@@ -1,0 +1,21 @@
+[tool.uv.workspace]
+members = ["packages/*", "providers/*"]
+
+[tool.uv.sources]
+debugloop-core = { workspace = true }
+debugloop-workflow = { workspace = true }
+debugloop-analysis = { workspace = true }
+debugloop-gitlab = { workspace = true }
+debugloop-ci = { workspace = true }
+debugloop-device = { workspace = true }
+debugloop-openharmony = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.12"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

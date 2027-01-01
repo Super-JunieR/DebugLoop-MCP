@@ -1,0 +1,11 @@
+# Add this standard MCP client entry to the desired DSH profile.
+- id: mcp-debugloop
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    transport: stdio
+    serverName: debugloop
+    command: /opt/DebugLoop-MCP/.venv/bin/debugloop-mcp
+    args: []
+    env:
+      DEBUGLOOP_DATA_ROOT: /srv/debug-reports
+      # DEBUGLOOP_GITLAB_HOST: gitlab.example.org

@@ -1,0 +1,9 @@
+# Merge into ~/.codex/config.toml after replacing the example paths.
+[mcp_servers.debugloop]
+command = "/opt/DebugLoop-MCP/.venv/bin/debugloop-mcp"
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+
+[mcp_servers.debugloop.env]
+DEBUGLOOP_DATA_ROOT = "/srv/debug-reports"
+# DEBUGLOOP_GITLAB_HOST = "gitlab.example.org"
