@@ -2,11 +2,11 @@
 
 用 Codex 和 DeepSeek Harness（DSH）接续同一个调试任务。五个标准 MCP 服务可独立运行，也可以通过一个 stdio 入口使用。首批分析器支持 OpenHarmony xDevice 报告和 hilog。
 
-**v0.2.0** 提供 28 个工具。可以把一份报告按根因分组，分别跟踪修复、豁免和验证结果。在另一个客户端恢复任务时，可查看证据、授权范围、当前阻塞原因和下一步。
+**v0.3.0** 提供 32 个工具。可以从异常用例定位模块日志，按问题登记证据，生成测试侧豁免草稿。切换客户端后可继续核对材料、查看阻塞原因和推进任务。
 
-[工作流与调用示例](docs/workflows.md) · [升级与回退](docs/workflows.md#升级与回退) · [开发路线](ROADMAP.md)
+[分诊和豁免示例](docs/analysis.md) · [工作流与调用示例](docs/workflows.md) · [升级与回退](docs/workflows.md#升级与回退) · [开发路线](ROADMAP.md)
 
-本版负责记录和校验已完成的操作。GitLab、CI 和 HDC 工具保持只读，授权检查不会执行推送、刷机或回归。
+豁免草稿仅保存在本地，需人工复核。GitLab、CI 和 HDC 工具保持只读，授权检查不会执行推送、刷机或回归。
 
 ## 快速开始
 
@@ -29,21 +29,21 @@ realpath .venv/bin/debugloop-mcp
 
 ## 一次跨客户端排查
 
-假设报告和日志位于数据目录下的 `run-01/result/Example.xml` 和 `run-01/log/hilog.gz`。
+假设报告和日志位于数据目录下的 `run-01/result/Example.xml` 和 `run-01/log/Example/hilog.gz`。
 
 1. 在 DSH 中要求用 `workflow_create` 创建任务，指定标题及源码工作区的绝对路径。记下返回的 `id` 和 `revision`。
-2. 用 `report_analyze` 和 `report_failed_cases` 检查 `run-01`，再用 `log_extract` 在 `run-01/log/hilog.gz` 中搜索失败用例名。
+2. 用 `report_analyze` 和 `report_triage` 检查 `run-01`，再用 `log_extract` 在 `run-01/log/Example/hilog.gz` 中搜索失败用例名。
 3. 用 `workflow_note` 记录分析摘要、文件和行号、下一步，传入任务 ID 及当前版本号。
 4. 打开 Codex，用 `workflow_list` 查找任务，调用 `workflow_resume` 读取记录。更新时若提示版本过期，先重读任务再合并新结论。
 
-任务记录由调用方显式写入。分析工具也能单独使用，报告导入会保存异常用例和原因，原始文件默认只登记索引。请勿记录原始提示、完整对话和凭据。已确认的结论需附可定位的证据引用，推断或未解问题需指定下一步检查。服务检查字段是否齐全，证据内容由使用者复核。
+任务记录由调用方显式写入。分析工具也能单独使用，报告导入会保存异常用例和原因，原始文件默认只登记索引。豁免草稿会另存报告、日志和源码摘录。请勿记录原始提示、完整对话和凭据。已确认的结论需附可定位的证据引用，推断或未解问题需指定下一步检查。服务检查字段是否齐全，证据内容由使用者复核。
 
 ## 服务与能力
 
 | 独立入口 | 工具 | 用途 |
 |---|---|---|
 | `debugloop-workflow` | [18 个任务、证据与授权工具](docs/workflows.md) | 父子任务、阶段检查、回退、快照、跨客户端交接 |
-| `debugloop-analysis` | `analysis_capabilities` · `issue_analyze` · `report_analyze` · `report_failed_cases` · `log_extract` | 整理问题描述和缺失信息，提取失败断言和日志上下文 |
+| `debugloop-analysis` | [9 个分析与材料工具](docs/analysis.md) | 整理问题描述、报告与日志关联、登记证据、生成和校验豁免草稿 |
 | `debugloop-gitlab` | `gitlab_auth_status` · `mr_inspect` | 查询登录身份、MR 分支、提交及关联流水线 |
 | `debugloop-ci` | `ci_status` | 查询指定流水线，传入完整 expected_sha 可检测过期构建 |
 | `debugloop-device` | `device_list` · `device_inspect` | 列举设备，按明确序列号读取产品、型号及版本 |

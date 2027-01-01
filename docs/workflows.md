@@ -1,8 +1,12 @@
-# DebugLoop 0.2 工作流
+# DebugLoop 0.3 工作流
 
-用 `debugloop-mcp` 可获得全部 28 个工具。只安装 `debugloop-workflow` 也能使用本文的 18 个工具和 OpenHarmony 工作流。两个客户端应使用同一个 Linux 用户、相同的工作区路径、数据目录和状态目录。
+用 `debugloop-mcp` 可获得全部 32 个工具。只安装 `debugloop-workflow` 也能使用本文的 18 个工具和 OpenHarmony 工作流。两个客户端应使用同一个 Linux 用户、相同的工作区路径、数据目录和状态目录。
 
 ## 升级与回退
+
+0.2 与 0.3 共用 v2 数据库。升级后重启服务即可，0.3 不重写已导入的用例。若旧报告包含新版重新分类的阻塞或跳过条目，分诊会提示基线变化。保留原任务，另建报告任务重新导入。回到 0.2 时停止客户端，切回 0.2 并重新同步依赖，保留状态与草稿目录。
+
+以下备份迁移步骤适用于从 0.1 升级。
 
 1. 结束旧版 MCP 进程，在新版仓库运行 `uv sync --locked --all-packages`。无需修改已有 stdio 入口。
 2. 重新启动两个客户端。首次访问任务数据库时，服务在 `DEBUGLOOP_STATE_DIR` 下用 SQLite 备份接口生成 `debugloop.v1-<随机编号>.db`，再在写事务中迁移。默认目录为 `~/.local/state/debugloop`。工具发现本身不会打开数据库。
@@ -55,7 +59,7 @@
 
 独立调查先在 `report` 阶段提交问题描述，例如 `payload_json` 的内容为 `{"description":"切换显示模式后黑屏"}`。报告子任务从 `triage` 开始。stage 表示下一步待完成的工作。先调用 `workflow_guide` 取样例，再使用真实证据和产物替换样例值。
 
-调用 `evidence_register` 登记当前阶段的日志。此处假设返回证据 ID 9 和任务版本 3。
+报告子任务可在分诊阶段用 [`evidence_collect`](analysis.md) 批量登记报告和日志，在测试侧豁免阶段用 `waiver_prepare` 准备材料。手动登记时可调用 `evidence_register` 登记当前阶段的日志。此处假设返回证据 ID 9 和任务版本 3。
 
 ```json
 {"run_id":2,"revision":2,"kind":"log","location":"run-01/log/hilog.log","level":"confirmed","case_ids_json":"[1,2]","first_line":12,"last_line":20,"snapshot":true}
@@ -91,7 +95,7 @@
 | mr_create、mr_update、evidence_publish | branch、target_branch |
 | device_write、ota_upgrade、regression_run | serial、product |
 
-检查结果只适用于当前阶段和当前目标。记录外部已完成的工作不授予执行权限。v0.2 不代替 GitLab 或设备端的权限控制，也不执行这些写操作。
+检查结果只适用于当前阶段和当前目标。记录外部已完成的工作不授予执行权限。本服务不代替 GitLab 或设备端的权限控制，也不执行这些写操作。
 
 ## 扩展
 
