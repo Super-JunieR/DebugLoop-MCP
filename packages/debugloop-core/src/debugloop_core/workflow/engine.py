@@ -7,7 +7,7 @@ from pathlib import Path
 from .. import evidence
 from ..state import bump
 from ..tasks import assigned
-from . import definition
+from . import definition, definitions
 
 
 def history(db, run_id):
@@ -54,6 +54,24 @@ def writable(run):
         raise ValueError("Choose a non-cancelled issue or investigation")
 
 
+def blockers(db, run):
+    if run["status"] == "cancelled":
+        return ["cancelled"]
+    if run["workflow"] not in definitions():
+        return ["missing_provider"]
+    if run["parent_id"] and not assigned(db, run["id"]):
+        return ["no_assigned_cases"]
+    reasons = []
+    for key, item in history(db, run["id"]).items():
+        if head_changed(run, item):
+            reasons.append(f"{key}: stale_source")
+        try:
+            evidence.validate_stage(db, run["id"], key, item)
+        except ValueError as exc:
+            reasons.append(f"{key}: {exc}")
+    return reasons
+
+
 def advance(db, run, client, stage, payload_json, source):
     writable(run)
     if stage != run["stage"] or stage == "done":
@@ -84,6 +102,14 @@ def advance(db, run, client, stage, payload_json, source):
     evidence.link(db, run_id, run["revision"] + 1, "stage", artifact.evidence_ids)
     if target.stage in records and target.stage != stage:
         invalidate(db, run_id, target.stage)
+    from ..authorization import grants, matches
+
+    for item in grants(db, run_id):
+        if not matches(item["scope"], {**records, stage: payload}):
+            db.execute(
+                "UPDATE authorization_runs SET revoked_reason='target_changed' WHERE authorization_id=? AND run_id=?",
+                (item["id"], run_id),
+            )
     if target.status == "completed":
         db.execute(
             "UPDATE authorization_runs SET revoked_reason='completed' WHERE run_id=? AND revoked_reason IS NULL",
