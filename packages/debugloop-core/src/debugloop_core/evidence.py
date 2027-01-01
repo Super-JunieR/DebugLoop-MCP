@@ -1,5 +1,6 @@
 """Local evidence references. URLs are never dereferenced or treated as verified files."""
 
+import gzip
 import hashlib
 import os
 import re
@@ -109,7 +110,8 @@ def register(
         path = local(location)
         location = str(path)
         if first_line:
-            with path.open("rb") as stream:
+            opener = gzip.open if path.suffix == ".gz" else open
+            with opener(path, "rb") as stream:
                 if not any(i == (last_line or first_line) for i, _ in enumerate(stream, 1)):
                     raise ValueError("Line range exceeds file")
         if snapshot:

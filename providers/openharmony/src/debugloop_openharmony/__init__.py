@@ -22,7 +22,7 @@ def classify(case) -> tuple[str, str]:
         return "blocked", reason
     if "failure" in children or "error" in children or status in {"failed", "fail", "error"}:
         return "failed", reason
-    skipped = {"skipped", "disabled", "skip", "ignored", "notrun"}
+    skipped = {"skipped", "disable", "disabled", "skip", "ignored", "notrun"}
     if result in skipped or status in skipped or "skipped" in children:
         return "skipped", reason
     if result in {"true", "pass", "passed", "success", "0"}:
@@ -73,6 +73,23 @@ class OpenHarmony:
                     reason=root.get("message") or "Module unavailable or empty",
                     source=str(source.relative_to(directory)),
                 )
+
+    def log_files(self, directory: Path, module: str) -> Iterator[Path]:
+        """Never scan a different module, or follow log directory aliases."""
+        if not module or module in (".", "..") or Path(module).name != module:
+            return
+        base = directory / "log" / module
+        if not base.is_dir() or base.resolve() != base:
+            return
+        for path in sorted(base.rglob("*")):
+            if path.is_symlink() or not path.is_file() or path.resolve() != path:
+                continue
+            if (
+                path.name == "module_run.log"
+                or path.name.startswith("hilog")
+                or path.name.endswith((".log", ".log.gz"))
+            ):
+                yield path
 
     def lines(self, path: Path) -> Iterator[str]:
         if not path.is_file() or not (
